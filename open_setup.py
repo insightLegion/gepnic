@@ -8,6 +8,9 @@ data/gepnic_portals.json. --setup also registers the projects and writes
 their pool settings (task "open", the portal's own target and health check, 2 workers, 1 thread, 2 s between requests); without it only
 "poll-<today>" is queued. Queue items that exist are kept, so a second run on the same day does nothing. The hub creates a project on its
 first queue item, so a portal joins the daily run by being added to ENABLED after its --setup run.
+
+No new poll is queued while an earlier one is still pending: the hub holds a project while its health check fails or while it is paused,
+so a portal that is down keeps one poll waiting (no runner starts for it) instead of a poll for each day it was down.
 """
 import argparse
 import datetime
@@ -47,7 +50,7 @@ def main():
     want = set() if a.portals.strip() == "all" else {x.strip() for x in (a.portals or ",".join(ENABLED)).split(",") if x.strip()}
     today = datetime.date.today().isoformat()
     if not a.dry_run:
-        from scrape_hub_client import register_project, seed_queue, set_pool
+        from scrape_hub_client import list_queue, register_project, seed_queue, set_pool
     for p, project, target in portals(want):
         if a.dry_run:
             print(project, target, f"poll-{today}")
@@ -57,6 +60,10 @@ def main():
                              record_label="tender")
             set_pool(project, "gepnic", "open", target=target, env={"PORTAL": p["portal"]}, probe=f"gepnic:{p['portal']}", max_workers=2,
                      threads=1, delay_ms=2000)
+        waiting = [it["key"] for it in list_queue(project) if it["key"].startswith("poll-")]
+        if waiting:
+            print(project, "held: earlier poll still pending:", ", ".join(waiting), flush=True)
+            continue
         print(project, seed_queue(project, [{"key": f"poll-{today}", "payload": {}}]), flush=True)
 
 

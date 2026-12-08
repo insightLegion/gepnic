@@ -133,3 +133,18 @@ def test_tender_item_stores_the_page_and_stops_asking_for_documents_after_a_capt
     ot.run_tender(hub, P, {"key": "t-2026_URRDA_102208_1", "payload": {**row, "org": "URRDA", "seen": "2026-11-13"}})
     assert len(P.urls) == n + 1
     ot.Docs.state = None
+
+
+def test_setup_queues_no_new_poll_while_an_earlier_one_waits(monkeypatch, capsys):
+    """A held portal (down or paused) keeps its one pending poll; a portal with nothing pending gets today's poll."""
+    import types
+    import open_setup
+    seeded = []
+    pending = {"gepnic-uktenders-open": [{"key": "poll-2026-12-01"}, {"key": "t-2026_X_1"}], "gepnic-hptenders-open": [{"key": "t-2026_Y_1"}]}
+    fake = types.SimpleNamespace(list_queue=lambda project: pending[project], seed_queue=lambda project, items: seeded.append(project) or {},
+                                 register_project=None, set_pool=None)
+    monkeypatch.setitem(sys.modules, "scrape_hub_client", fake)
+    monkeypatch.setattr(sys, "argv", ["open_setup.py"])
+    open_setup.main()
+    assert seeded == ["gepnic-hptenders-open"]
+    assert "held: earlier poll still pending: poll-2026-12-01" in capsys.readouterr().out
