@@ -80,6 +80,8 @@ A session starts with `GET home/getToken` (cookie `JSESSIONID`). Each list call 
 
 ## What this repository does now
 
+- The history is already in the hub: all 45 portals, about 17.6 million records, up to the last download on 2026-10-25.
+  The new reader is for the tenders after that date only. It does not download the history again.
 - `open_tenders.py` opens the classic pages first. When the home page calls `nggepnic_home_service`, it reads the lists with `ng.py`.
 - A poll reads the organisation list (1 captcha for each 50 organisations) and the tenders of each organisation (1 captcha for each 50 tenders).
 - On uktenders (75 organisations) a poll needs about 76 captchas, at the hub's request gap.
@@ -95,5 +97,5 @@ A session starts with `GET home/getToken` (cookie `JSESSIONID`). Each list call 
 - **Documents:** the record lists the NIT and work-item documents with `status: "not_fetched"`. The download call of the new front end is not known.
 - **Tender status and results of tenders (AOC):** these lists also need a captcha. Their calls are not known, so the status crawl cannot read the new front end yet.
 - **MIS reports** at `gepnicreports.gov.in/eprocreports/<state>/`: the site did not answer on 2026-12-10.
-- **Portals not in the registry:** 33 PMGSY tender portals (`pmgsytenders*.gov.in`, `*.nic.in`) run the same new front end. `pmgsytenders.gov.in` answered `home/getToken` with HTTP 200. No family collects them.
+- **Portals not in the registry:** 33 PMGSY tender portals (`pmgsytenders*.gov.in`, `*.nic.in`) run the same new front end. `pmgsytenders.gov.in` answered `home/getToken` with HTTP 200. No family collects their tender pages. Their awards are already in the hub from PMGSY OMMAS (`contractor-registration-pmgsy-agreements`).
 - **Other portals:** only uktenders was tested live. The 6 portals with HTTP 403 stay stopped (the lab rule).
